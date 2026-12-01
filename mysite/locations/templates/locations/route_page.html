@@ -1,6 +1,6 @@
 {% extends "layouts/base.html" %}
 
-{% load static i18n wagtailcore_tags wagtailimages_tags navigation_tags %}
+{% load static i18n wagtailcore_tags wagtailimages_tags navigation_tags base_extras %}
 
 {% block extra_css %}
   <style>
@@ -31,7 +31,7 @@
             <svg width="16" height="16" fill="currentColor" aria-hidden="true">
               <use xlink:href="{% static 'assets/icons/icons.svg' %}#coin" />
             </svg>
-            <span class="text-sm">{% translate "Precio min." %} ARS {{ route.min_price|floatformat:"0" }}</span>
+            <span class="text-sm">{% translate "Precio min." %} ARS {{ route.min_price|ars_format }}</span>
           </div>
         {% endif %}
         {% if route.distance %}
@@ -86,6 +86,9 @@
         </div>
       </section>
     {% endif %}
+    {% if page.intro %}
+      <p class="text-sm">{{ page.intro }}</p>
+    {% endif %}
     <section class="sticky-top bg-adaptive">
       <ul class="nav nav-underline border-bottom text-sm" id="scrollnav">
         <li class="nav-item">
@@ -108,9 +111,9 @@
     {% if trips %}
       <section class="py-3" id="horarios">
         <h2 class="fs-5">{% translate "Próximas salidas" %}</h2>
-        {% if page.intro %}
-          <p class="text-sm">{{ page.intro }}</p>
-        {% endif %}
+        <p class="text-sm">
+          Hay {{ route.num_departures }} salidas con {{ route.num_companies }} empresas de micro desde {{ route.origin }} a {{ route.destination }} con una duración mínima de {{ route.get_min_duration_display }}.
+        </p>
         <ul class="list-group">
           {% for trip in trips %}
             {# Trip card #}
@@ -147,29 +150,58 @@
                   <span class="text-xs">{{ trip.get_duration_display }}</span>
                   <span class="d-none d-md-block text-body-secondary text-xs">{{ route.origin.code }}-{{ route.destination.code }}</span>
                 </div>
-                <div class="col-6 col-md-2">
-                  <span class="text-xs text-uppercase">{{ trip.get_category_a_display }}</span>
-                </div>
-                <div class="col-6 col-md-2 text-end text-md-start">
-                  <span class="text-xs">ARS</span>
-                  <span class="h6">{{ trip.price_a|floatformat:"0" }}</span>
+                <div class="col-12 col-md-4 text-end text-md-start">
+                  <div class="d-flex align-items-center">
+                    <span class="text-xs text-uppercase">{{ trip.get_category_a_display }}</span>
+                    <div class="ms-auto">
+                      <span class="text-xs">ARS</span>
+                      <span class="fw-medium text-sm">{{ trip.price_a|ars_format }}</span>
+                    </div>
+                  </div>
+                  {% if trip.category_b and trip.price_b %}
+                    <hr class="my-1 border d-md-none" />
+                    <div class="d-flex align-items-center">
+                      <span class="text-xs text-uppercase">{{ trip.get_category_b_display }}</span>
+                      <div class="ms-auto">
+                        <span class="text-xs">ARS</span>
+                        <span class="fw-medium text-sm">{{ trip.price_b|ars_format }}</span>
+                      </div>
+                    </div>
+                  {% endif %}
                 </div>
               </div>
             </li>
           {% endfor %}
         </ul>
-        <p class="text-body-secondary text-sm mt-2 mb-1">
-          {% translate "Los horarios son estimados y pueden contener errores." %}
-          <a data-bs-toggle="collapse"
-             href="#collapseDisclaimer"
-             role="button"
-             aria-expanded="false"
-             aria-controls="collapseDisclaimer">{% translate "¿Por que? Leer más" %}</a>
-        </p>
-        <p class="text-body-secondary text-sm">{% translate "Última actualización hace" %} {{ route.updated|timesince }}</p>
+        <div class="my-2">
+          <p class="text-sm mb-2 text-body-secondary">Horarios de referencia (Última actualización: {{ route.updated|timesince }}).</p>
+          <p class="text-sm mb-0">
+            Ventanita es una guía informativa gratuita y por el momento no vendemos pasajes online.
+            <a data-bs-toggle="collapse"
+               href="#collapseDisclaimer"
+               role="button"
+               aria-expanded="false"
+               aria-controls="collapseDisclaimer">{% translate "¿Cómo funcionan estos horarios? Ver más" %}</a>
+          </p>
+        </div>
         <div class="collapse" id="collapseDisclaimer">
           <div class="alert alert-success alert-dismissible fade show text-sm" role="alert">
-            {% translate "Los horarios se actualiza a partir de datos públicos proporcionados por las empresas de micros. Pueden sufrir cambios de última hora sin previo aviso." %}
+            <h4 class="alert-heading fs-5">{% translate "¿Cómo funciona Ventanita hoy?" %}</h4>
+            <ul>
+              <li>
+                <strong>Guía 100% gratuita (sin venta de pasajes por ahora): </strong>Funciona como un directorio informativo independiente y aún no emitimos pasajes ni conectamos con boleterías. Te sugerimos contactar directamente a la empresa o acercarte a la terminal para comprar.
+              </li>
+              <li>
+                <strong>Recopilación de datos:</strong> La información se reúne a partir de fuentes públicas, sitios oficiales y redes sociales de cada operador, revisada de forma periódica.
+              </li>
+              <li>
+                <strong>Actualizaciones:</strong> Dado que los horarios varían según la temporada o decisiones de las empresas, conviene reconfirmar antes de emprender el viaje.
+              </li>
+              <li>
+                <strong>Colaboración de los usuarios:</strong> Si detectás un desajuste, podés reportarlo para mantener la base de datos al día.
+              </li>
+            </ul>
+            <strong>Próximamente:</strong> Se evalúa la integración de compra directa con las empresas de transporte.
             <hr />
             <p class="d-inline-flex gap-3">
               <a class="alert-link small"
@@ -255,7 +287,7 @@
       <section class="py-3" id="info">
         <h2 class="fs-5">Guía de ómnibus</h2>
         <p class="text-sm">
-          Información útil para encontrar colectivos de {{ route.origin }} a {{ route.destination }} y planear tu próximo viaje.
+          Información útil para encontrar micros de {{ route.origin }} a {{ route.destination }} y planear tu próximo viaje.
         </p>
         {# first row #}
         <div class="row row-cols-1 row-cols-md-2 g-3 mb-3">
@@ -265,9 +297,9 @@
                 <div class="card-body">
                   <p class="fw-bold">{% translate "Más económico" %}</p>
                   <div class="row">
-                    <div class="col-md"><span class="fs-3">$ {{ route.min_price|floatformat:"0" }}</span></div>
+                    <div class="col-md"><span class="fs-3">$ {{ route.min_price|ars_format }}</span></div>
                     <div class="col-md">
-                      <small>El colectivo más económico de {{ route.origin }} a {{ route.destination }} sale ARS {{ route.min_price|floatformat:"0" }}.</small>
+                      <small>El micro más económico de {{ route.origin }} a {{ route.destination }} sale ARS {{ route.min_price|ars_format }}.</small>
                     </div>
                   </div>
                 </div>
@@ -283,7 +315,7 @@
                     <div class="col-md"><span class="fs-3">{{ route.get_min_duration_display }}</span></div>
                     <div class="col-md">
                       <small>
-                        El colectivo más rápido de {{ route.origin }} a {{ route.destination }} tarda {{ route.get_min_duration_display }}
+                        El micro más rápido de {{ route.origin }} a {{ route.destination }} tarda {{ route.get_min_duration_display }}
                       </small>
                     </div>
                   </div>
@@ -372,7 +404,7 @@
       </section>
     {% endif %}
     {% if page.links %}
-      <section class="py-3" id="links">
+      <section class="text-sm py-3" id="links">
         {{ page.links }}
       </section>
     {% endif %}
