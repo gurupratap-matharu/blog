@@ -8,8 +8,9 @@ from django.conf import settings
 from django.core.validators import RegexValidator
 from django.db import models
 from django.shortcuts import get_object_or_404
+from django.template.loader import render_to_string
 from django.utils import timezone
-from django.utils.html import mark_safe
+from django.utils.html import format_html_join, mark_safe
 from django.utils.translation import gettext_lazy as _
 
 from wagtail.admin.panels import (
@@ -24,6 +25,7 @@ from wagtail.fields import StreamField
 from wagtail.models import Orderable
 from wagtail.search import index
 
+from bs4 import BeautifulSoup
 from modelcluster.fields import ParentalKey, ParentalManyToManyField
 
 from base.blocks import (
@@ -37,6 +39,7 @@ from base.blocks import (
 from base.choices import Country, Province, Weekday
 from base.forms import PageFeedbackForm, SuggestionForm
 from base.models import BasePage
+from base.templatetags.base_extras import ars_format
 from base.validators import validate_lat_lng, validate_phone
 from trips.models import Route
 
@@ -833,6 +836,8 @@ class RouteIndexPage(BasePage):
 class RoutePage(BasePage):
     page_description = "Use this to create a A -> B route page"
     route_obj = None
+    faq_html = None
+
     code = models.CharField(_("route code"), max_length=20, blank=True)
     intro = models.TextField(help_text="Text to describe the page", blank=True)
     image = models.ForeignKey(
@@ -921,6 +926,8 @@ class RoutePage(BasePage):
         ctx["page_feedback_form"] = self.get_page_feedback_form()
         ctx["suggestion_form"] = self.get_suggestion_form()
         ctx["route"], ctx["trips"] = self.get_route_trips()
+        ctx["route_ctx"] = route_ctx = self.get_route_ctx()
+        ctx["faq_html"] = self.get_faq(route_ctx)
         ctx["price_chart"], ctx["departure_chart"] = self.get_chart_data()
         return ctx
 
@@ -941,6 +948,36 @@ class RoutePage(BasePage):
         self.route_obj = get_object_or_404(qs, code=self.code)
         self.trips = self.route_obj.trips.order_by("departure__hour", "departure__minute")
         return self.route_obj, self.trips
+
+    def get_route_ctx(self) -> dict:
+        if not self.route_obj or not self.trips:
+            self.get_route_trips()
+        obj = self.route_obj
+        companies = {t.company for t in self.trips}
+        companies_links = format_html_join(
+            ", ",
+            "<a href='/empresas-de-bus/{}/'>{}</a>",
+            ((c.slug, c.name) for c in companies),
+        )
+
+        ctx = {
+            "route": obj,
+            "origin": obj.origin,
+            "dest": obj.destination,
+            "min_price": ars_format(obj.min_price),
+            "avg_price": ars_format(obj.avg_price),
+            "min_d": obj.get_min_duration_display(),
+            "avg_d": obj.get_avg_duration_display(),
+            "distance": int(obj.distance) or 0,
+            "first_dep": obj.first_departure,
+            "last_dep": obj.last_departure,
+            "companies_links": companies_links,
+        }
+        return ctx
+
+    def get_faq(self, ctx: dict) -> tuple[str, list]:
+        self.faq_html = render_to_string("locations/route_page_faq.html", {"route": ctx})
+        return self.faq_html
 
     def get_chart_data(self) -> tuple:
         price_chart = Route.objects.get_price_distribution(self.route_obj)
@@ -1006,16 +1043,16 @@ class RoutePage(BasePage):
 
     def _get_bus_trip_schema(self) -> dict:
         if not self.route_obj:
-            print("_get_bus_trip_schema: fetching route trips...")
             self.get_route_trips()
+        origin = self.route_obj.origin
+        dest = self.route_obj.destination
 
         schema = {
             "@type": "ItemList",
             "@id": f"{self.full_url}#departures",
-            "name": f"Horarios y Precios de Micros de {self.route_obj.origin} a {self.route_obj.destination}",
+            "name": f"Horarios y Precios de Micros de {origin} a {dest}",
             "description": (
-                f"Listado de servicios, horarios y tarifas de empresas de micros "
-                f"para el trayecto {self.route_obj.origin} a {self.route_obj.destination}."
+                f"Listado de servicios, horarios y tarifas de empresas de micros para el trayecto {origin} a {dest}."
             ),
             "itemListElement": [self._get_trip_item(pos, trip) for pos, trip in enumerate(self.trips, 1)],
         }
@@ -1031,6 +1068,7 @@ class RoutePage(BasePage):
         company = trip.company
         dep = timezone.localtime(trip.departure).time()
         arr = timezone.localtime(trip.arrival).time()
+        price = int(trip.price_a) if trip.price_a else 0
         # Generate unique trip id based on company and departure time
         trip_id = f"trip-{company.slug}-{dep.hour}{dep.minute}"
 
@@ -1072,16 +1110,48 @@ class RoutePage(BasePage):
                 },
                 "offers": {
                     "@type": "Offer",
-                    "price": f"{int(trip.price_a)}",
+                    "price": f"{price}",
                     "priceCurrency": "ARS",
                     "category": f"{trip.get_category_a_display()}",
-                    "description": f"Tarifa informada por Balut para servicio {trip.get_category_a_display()}",
+                    "description": f"Tarifa informada por {company.name} para servicio {trip.get_category_a_display()}",
                     "seller": {
-                        "@type": "Organization",
-                        "name": f"{company.name}",
-                        "url": f"{settings.BASE_URI}/empresas-de-bus/{company.slug}/",
+                        "@id": f"{settings.BASE_URI}/empresas-de-bus/{company.slug}/#organization",
                     },
                 },
             },
         }
         return trip_item
+
+    def _get_faq_schema(self) -> dict:
+        """
+        Route page uses faq schema generated from `route_page_faq` template snippet.
+        in get_faq() method we parse and set the schema variable. This method
+        override the base/models.py default method to use our custom schema.
+        """
+        faq_schema = {
+            "@type": "FAQPage",
+            "mainEntity": self._get_faq_entities(),
+        }
+
+        return faq_schema
+
+    def _get_faq_entities(self):
+        if not self.faq_html:
+            return None
+        soup = BeautifulSoup(self.faq_html)
+        entities = []
+        items = soup.find_all(class_="accordion-item")
+        for item in items:
+            question = item.find("button").get_text(strip=True)
+            answer = item.find(class_="accordion-body").get_text(" ", strip=True)
+            answer = "".join(x.strip() for x in answer.split("\n"))
+
+            entity = {
+                "@type": "Question",
+                "name": question,
+                "acceptedAnswer": {"@type": "Answer", "text": answer},
+            }
+
+            entities.append(entity)
+
+        return entities
