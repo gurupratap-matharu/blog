@@ -25,13 +25,14 @@ class RouteManager(models.Manager["Route"]):
         return qs
 
     def get_price_distribution(self, obj) -> list[tuple]:
-        # this might take non active trips!
-        # for now only taking price_a
-        qs = obj.trips.values_list("price_a", flat=True)
-        c = Counter(qs)
+        # build a flat list of price_a and price_b
+        qs = list(obj.trips.values_list("price_a", "price_b"))
+        prices = [x for tup in qs for x in tup if x is not None]
+
+        c = Counter(prices)
         total = c.total()
         data = []
-        for k, v in c.most_common():
+        for k, v in c.most_common(n=5):
             pct = round(100 * v / total)
             data.append((k, v, pct))
         return data
