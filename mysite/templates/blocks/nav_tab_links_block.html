@@ -22,7 +22,7 @@
       role="tabpanel"
       aria-labelledby="tab-{{ tag }}-{{ forloop.counter }}"
       tabindex="0">
-      <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 gap-1">
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-1">
         {% for link in element.item %}
           <div class="col">
             <a href={{ link.get_url }}>{{ link.get_title }}</a>

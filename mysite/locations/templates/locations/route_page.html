@@ -227,12 +227,12 @@
                 {% for key, value, pct in price_chart %}
                   <li>
                     <div class="d-flex justify-content-between gap-2 small mb-1">
-                      <span class="fw-medium">${{ key }}</span>
+                      <span class="fw-medium">${{ key|ars_format }}</span>
                       <span class="font-monospace">{{ value }}<span class="text-body-secondary">({{ pct }}%)</span></span>
                     </div>
                     {# djlint:off #}
                     <div class="progress"
-                         aria-label="Hay {{ value }} salidas con el precio de ${{ key }}"
+                         aria-label="Hay {{ value }} salidas con el precio de ${{ key|ars_format }}"
                          aria-valuenow="{{ pct }}"
                          aria-valuemin="0"
                          aria-valuemax="100"
