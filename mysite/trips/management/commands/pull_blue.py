@@ -2,6 +2,7 @@ import random
 import time
 from argparse import ArgumentParser
 from datetime import datetime, timedelta as td
+from statistics import median
 from timeit import default_timer as timer
 
 from django.conf import settings
@@ -80,45 +81,8 @@ class Command(BaseCommand):
 
         trips = [self.parse_trip(x) for x in raw_trips]
 
-        # Build route metadata from trips - they don't provide
-        num_companies = len({t.get("company") for t in trips})
-
-        first_departure = min([t.get("departure") for t in trips]).time()
-        last_departure = max([t.get("departure") for t in trips]).time()
-        num_departures = len(trips)
-
-        # TODO: Check to add price_b, price_c in the calculation
-        min_price = min(t.get("price_a") for t in trips)
-        avg_price = sum(t.get("price_a") for t in trips) / num_departures
-        min_duration = min(t.get("duration") for t in trips)
-        avg_duration = sum([t.get("duration") for t in trips], td()) / num_departures
-
-        self.stdout.write(f"min price:{min_price} avg price:{avg_price}")
-        self.stdout.write(f"first departure:{first_departure} last departure:{last_departure}")
-        self.stdout.write(f"avg duration:{avg_duration} min duration:{min_duration}")
-        self.stdout.write(f"num departures:{num_departures} num companies:{num_companies}")
-
-        obj.num_companies = num_companies
-        obj.first_departure = first_departure
-        obj.last_departure = last_departure
-        obj.num_departures = num_departures
-        obj.min_price = min_price
-        obj.avg_price = avg_price
-        obj.avg_duration = avg_duration
-        obj.min_duration = min_duration
-        obj.save()
-
-        with transaction.atomic():
-            # Remove all previous Auto trips - revise this later
-            obj.trips.filter(strategy=Trip.Strategy.AUTO).delete()
-
-            # Create trips
-            count = 0
-            for trip in trips:
-                _, created = Trip.objects.get_or_create(route=obj, **trip)
-                count += 1 if created else 0
-
-        self.stdout.write(f"trips created:{count}")
+        self.save_trips(obj, trips)
+        self.save_route_metadata(obj)
 
         return True
 
@@ -272,6 +236,55 @@ class Command(BaseCommand):
             },
         }
         return payload
+
+    def save_trips(self, obj, trips) -> None:
+        with transaction.atomic():
+            # Remove all previous Auto trips - revise this later
+            obj.trips.filter(strategy=Trip.Strategy.AUTO).delete()
+
+            # Create trips
+            count = 0
+            for trip in trips:
+                _, created = Trip.objects.get_or_create(route=obj, **trip)
+                count += 1 if created else 0
+
+        self.stdout.write(f"trips created:{count}")
+
+    def save_route_metadata(self, obj: Route) -> None:
+        """Calculate route stats from all manual + auto trips."""
+
+        obj.refresh_from_db()
+        trips = list(obj.trips.values())
+
+        num_companies = len({t.get("company_id") for t in trips})
+
+        first_departure = min(timezone.localtime(t.get("departure")) for t in trips).time()
+        last_departure = max(timezone.localtime(t.get("departure")) for t in trips).time()
+        num_departures = len(trips)
+
+        price_tuples = [(t.get("price_a"), t.get("price_b")) for t in trips]
+        prices = [x for tup in price_tuples for x in tup if x is not None]
+
+        min_price = min(prices)
+        avg_price = int(median(prices))  # we actually calculate the median
+
+        min_duration = min(t.get("duration") for t in trips)
+        avg_duration = median(t.get("duration") for t in trips)  # again median
+
+        self.stdout.write(f"min price:{min_price} avg price:{avg_price}")
+        self.stdout.write(f"first departure:{first_departure} last departure:{last_departure}")
+        self.stdout.write(f"avg duration:{avg_duration} min duration:{min_duration}")
+        self.stdout.write(f"num departures:{num_departures} num companies:{num_companies}")
+
+        obj.num_companies = num_companies
+        obj.first_departure = first_departure
+        obj.last_departure = last_departure
+        obj.num_departures = num_departures
+        obj.min_price = min_price
+        obj.avg_price = avg_price
+        obj.avg_duration = avg_duration
+        obj.min_duration = min_duration
+        obj.save()
 
     def wait(self) -> None:
         # don't wait when updating one route via admin
