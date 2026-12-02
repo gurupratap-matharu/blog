@@ -48,7 +48,6 @@ class Command(BaseCommand):
         social_text = self.get_social_text()
         listing_title = self.get_listing_title()
         listing_summary = search_description
-        intro = self.get_intro()
 
         route_index_page = RouteIndexPage.objects.first()
         route_page = RoutePage(
@@ -59,13 +58,11 @@ class Command(BaseCommand):
             social_text=social_text,
             listing_title=listing_title,
             listing_summary=listing_summary,
-            intro=intro,
             code=self.route.code,
         )
 
         # this is how stream fields need to be added
         route_page.companies.append(self.get_companies())
-        route_page.faq.append(self.get_faq())
 
         route_index_page.add_child(instance=route_page)
         route_page.save()
@@ -78,14 +75,7 @@ class Command(BaseCommand):
         print(f"listing_title: {listing_title}")
         print(f"listing_summary:{listing_summary}")
         print(f"code:{self.route.code}")
-        print(f"intro:{intro}")
         print(f"companies:{self.get_companies()}")
-        label, data = self.get_faq()
-        print(label)
-        for x in data["item"]:
-            print(x["question"])
-            print(x["answer"])
-        print("\n")
 
         return True
 
@@ -136,16 +126,8 @@ class Command(BaseCommand):
     def get_listing_summary(self) -> str:
         return self.get_search_description()
 
-    def get_intro(self) -> str:
-        origin, dest = self.route.origin, self.route.destination
-        num_departures = self.route.num_departures
-        num_companies = self.route.num_companies
-        min_duration = self.route.get_min_duration_display()
-
-        desc = f"Hay {num_departures} salidas con {num_companies} empresas de micro desde {origin} a {dest} con una duración mínima de {min_duration}."
-        return desc
-
     def get_faq(self) -> tuple[str, dict]:
+        # TODO:Redundant: Please delete this after pages are stable
         origin, dest = self.route.origin, self.route.destination
         low_d = self.route.get_min_duration_display()
         avg_d = self.route.get_avg_duration_display()
@@ -257,7 +239,7 @@ class Command(BaseCommand):
             items.append({"title": c.name, "page": page})
 
         data = {
-            "heading_text": f"Empresas que opera de {origin} a {dest}",
+            "heading_text": f"Empresas que operan de {origin} a {dest}",
             "item": items,
         }
         return ("Links", data)
