@@ -100,18 +100,19 @@ class Command(BaseCommand):
 
         departure = self.clean_red_departure(obj, tag)
         arrival = self.clean_red_arrival(obj, tag)
+        duration = self.clean_red_duration(tag)
 
-        if arrival < departure:
-            # If arrival < departure it means trip reached the next day
-            # increment day by 1
+        # Check if arrival time <= departure time (esp for night trips say 22:30 -> 10:30)
+        # Check if trip run time is >= 24 hours (for very long routes say 08:00 -> 09:30 [next day])
+        # Then increment arrival date by one day
+        if (arrival <= departure) or duration.total_seconds() >= 86400:
             arrival = arrival + td(days=1)
 
         trip = {
             "company": self.clean_red_company(tag),
             "departure": departure,
             "arrival": arrival,
-            # TODO: deduce this as arrival - departure for preciseness
-            "duration": self.clean_red_duration(tag),
+            "duration": duration,
             "category_a": self.clean_red_category(tag, row=0),
             "price_a": self.clean_red_price(tag, row=0),
         }

@@ -140,7 +140,7 @@
                     <div class="col-5 text-end">
                       <span class="h5">
                         {{ trip.local_arrival|time }}
-                        {% if trip.local_arrival.time < trip.local_departure.time %}<sup>+1</sup>{% endif %}
+                        {% if trip.get_day_change_count %}<sup>+{{ trip.get_day_change_count }}</sup>{% endif %}
                       </span>
                       <p class="text-body-secondary text-xs mb-1">{{ route.destination }}</p>
                     </div>

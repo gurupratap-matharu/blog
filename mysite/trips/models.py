@@ -260,3 +260,7 @@ class Trip(models.Model):
 
     def local_arrival(self) -> datetime:
         return timezone.localtime(self.arrival)
+
+    def get_day_change_count(self) -> int:
+        # number of times date changes on this trip
+        return self.local_arrival().day - self.local_departure().day
