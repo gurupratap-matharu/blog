@@ -71,7 +71,7 @@
         <div class="row align-items-center">
           <div class="col-3 col-lg-2">
             {% with "assets/img/flags/"|add:page.province|add:".avif" as flag %}
-              <img src="{% static flag %}" class="img-fluid" alt="{{ page.get_province_display }}" />
+              <img src="{% static flag %}" class="img-fluid shadow-sm" alt="{{ page.get_province_display }}" />
             {% endwith %}
           </div>
           <div class="col-auto">
@@ -80,6 +80,9 @@
           </div>
         </div>
       </section>
+    {% endif %}
+    {% if page.intro %}
+      <p class="text-sm">{{ page.intro }}</p>
     {% endif %}
     <section class="sticky-top bg-adaptive">
       <ul class="nav nav-underline border-bottom" id="scrollnav">
@@ -93,7 +96,7 @@
           <a class="nav-link" href="#info">{% translate "Info" %}</a>
         </li>
         <li class="nav-item">
-          <a class="nav-link" href="#horarios">{% translate "Horarios" %}</a>
+          <a class="nav-link" href="#gallery">{% translate "Galería" %}</a>
         </li>
         <li class="nav-item">
           <a class="nav-link" href="#faq">{% translate "Faq" %}</a>
@@ -102,7 +105,7 @@
     </section>
     <section class="py-3" id="servicios">
       <h2 class="fs-5">{% translate "Servicios disponibles" %}</h2>
-      <div class="row row-cols-1 row-cols-md-3">
+      <div class="row row-cols-1 row-cols-md-3 text-sm">
         {% for service in page.services.all %}
           <div class="col p-2">
             <svg class="me-2" width="24" height="24" fill="currentColor" aria-hidden="true">
@@ -113,42 +116,25 @@
         {% endfor %}
       </div>
     </section>
+    {% if page.body %}
+      <section class="py-3" id="info">
+        {{ page.body }}
+      </section>
+    {% endif %}
     {% if page.companies %}
       <section class="py-3" id="companies">
         {{ page.companies }}
       </section>
     {% endif %}
-    <section class="py-3" id="info">
-      <h2 class="fs-5">{% translate "Información Útil" %}</h2>
-      {% if page.phone %}
-        <p>
-          {% translate "Teléfono:" %}
-          <a class="icon-link" href="tel:{{ page.phone }}">{{ page.phone }}
-            <svg width="16" height="16" fill="currentColor" aria-hidden="true">
-              <use xlink:href="{% static 'assets/icons/icons.svg' %}#telephone-outbound" />
-            </svg>
-          </a>
-        </p>
-      {% endif %}
-      <p>
-        {% translate "Dirección:" %} {{ page.address }}
-        <a class="icon-link"
-           href="{{ page.get_google_maps_directions_url }}"
-           target="_blank">{% translate "Ver direcciones" %}
-          <svg width="16" height="16" fill="currentColor" aria-hidden="true">
-            <use xlink:href="{% static 'assets/icons/icons.svg' %}#box-arrow-up-right" />
-          </svg>
-        </a>
-      </p>
-      {% if page.directions %}
-        <p class="fw-bold">{% translate "¿Cómo llegar?" %}</p>
-        {{ page.directions }}
-      {% endif %}
-    </section>
-    <section class="py-3" id="horarios">
+    {% if page.routes %}
+      <section class="text-sm py-3" id="horarios">
+        {{ page.routes }}
+      </section>
+    {% endif %}
+    <section class="py-3">
       <h2 class="fs-5">{% translate "Horarios" %}</h2>
-      <p>
-        {% translate "Aunque la terminal está abierta las 24 Hs para abordar un micro los comercios locales suelen seguir este horario." %}
+      <p class="text-sm text-body-secondary">
+        {% translate "Aunque la terminal está abierta las 24hs para abordar un micro los comercios locales suelen seguir este horario." %}
       </p>
       <div class="row text-sm">
         {% for day in page.opening_hours.all %}
@@ -168,14 +154,14 @@
     {% if page.image %}
       <section class="py-3" id="gallery">
         <h2 class="fs-5 mb-3">{% translate "Galería" %}</h2>
-        <div class="row">
-          <div class="col-sm-4 mb-3">
-            {% picture page.image original format-avif loading="lazy" class="img-fluid rounded-3 shadow-xl" %}
+        <div class="row row-cols-1 row-cols-md-3 g-3">
+          <div class="col">
+            {% picture page.image original format-avif loading="lazy" class="img-fluid rounded-3 shadow" %}
           </div>
           {% for item in gallery_images %}
-            <div class="col-sm-4 mb-3">
-              <figure class="figure">
-                {% picture item.image original format-avif loading="lazy" class="figure-img img-fluid rounded-3 shadow-xl" %}
+            <div class="col">
+              <figure class="figure mb-0">
+                {% picture item.image original format-avif loading="lazy" class="figure-img img-fluid rounded-3 shadow" %}
                 <figcaption class="figure-caption ps-2">{{ item.caption|title }}</figcaption>
               </figure>
             </div>
@@ -183,15 +169,15 @@
         </div>
       </section>
     {% endif %}
-    {% if page.body %}
-      <section class="py-3">
-        <h2 class="fs-5">{% translate "Sobre el terminal" %}</h2>
-        {{ page.body }}
-      </section>
-    {% endif %}
     {% if page.faq %}
       <section class="py-3" id="faq">
         {{ page.faq }}
+      </section>
+    {% endif %}
+    {% if page.directions %}
+      <section class="py-3">
+        <p class="fw-bold">{% translate "¿Cómo llegar?" %}</p>
+        {{ page.directions }}
       </section>
     {% endif %}
     {% if page.ratings %}
@@ -213,25 +199,7 @@
       </section>
     {% endif %}
     <section class="py-3">
-      {% include "includes/advice.html" %}
-    </section>
-    <section class="py-3">
-      <h2 class="fs-5 pb-3">Explora con Ventanita</h2>
-      <p>
-        En <a href="{{ site_root }}" class="fw-bold">{{ site_name }}</a> podes buscar y
-        comparar los mejores precios de micros a {{ page.title }}, así como también obtener información detallada sobre las rutas y los horarios de partida. Averigua los promociones vigentes y comience a disfrutar de su viaje sin complicaciones.
-      </p>
-      <ul>
-        <li>Descubre nuevos destinos con total confianza</li>
-        <li>Viaja cómodo, seguro y económico</li>
-        <li>Nuestra plataforma te conecta con Paraguay y Argentina</li>
-      </ul>
-    </section>
-    <section class="py-3">
       {% include "includes/featured-companies.html" %}
-    </section>
-    <section class="py-3">
-      {% include "includes/mission.html" %}
     </section>
     <section class="py-3">
       <div class="row">
@@ -296,9 +264,6 @@
       </div>
     </section>
   </article>
-  <section class="py-3">
-    {% include "includes/seo_links.html" %}
-  </section>
 {% endblock content %}
 
 {% block extra_js %}

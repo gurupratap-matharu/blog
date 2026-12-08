@@ -13,7 +13,11 @@
     <title>{% block title %}{% firstof page.seo_title page.title %}{% endblock title %}</title>
     <meta name="description" content="{% block description %}{{ page.search_description }}{% endblock description %}" />
     {# djlint:on #}
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    {% if page.appear_in_search_results %}
+      <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    {% else %}
+      <meta name="robots" content="noindex" />
+    {% endif %}
     <meta name="MSSmartTagsPreventParsing" content="true" />
     <meta name="Copyright" content="Ventanita Team" />
     <meta name="author" content="Ventanita Team" />

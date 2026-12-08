@@ -1,8 +1,9 @@
 <h2 class="fs-5 pb-3">{{ self.title }}</h2>
 {% with tag=self.title|slugify|slice:":3" %}
-  <ul class="nav nav-underline mb-3" id="tab-{{ tag }}" role="tablist">
-    {% for element in self.item %}
-      <li class="nav-item" role="presentation">{# djlint:off #}
+  <div class="overflow-auto hide-scrollbar">
+    <ul class="nav nav-underline mb-3 flex-nowrap text-nowrap" id="tab-{{ tag }}" role="tablist">
+      {% for element in self.item %}
+        <li class="nav-item flex-shrink-0" role="presentation">{# djlint:off #}
       <button class="nav-link {% if forloop.first %}active{% endif %}"
               id="tab-{{ tag }}-{{ forloop.counter }}"
               data-bs-toggle="tab"
@@ -12,8 +13,9 @@
               aria-controls="tab-pane-{{ tag }}-{{ forloop.counter }}"
               aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{{ element.title }}</button>
       {# djlint:on #}</li>
-    {% endfor %}
-  </ul>
+      {% endfor %}
+    </ul>
+  </div>
   <div class="tab-content" id="tabContent-{{ tag }}"">
     {% for element in self.item %}
       {# djlint:off #}
