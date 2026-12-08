@@ -385,7 +385,7 @@ class StationPage(RoutablePageMixin, BasePage):
 
     page_description = "Use this to create a station or terminal page"
 
-    # code = models.CharField(_("stop code"), max_length=20, blank=True)
+    code = models.CharField(_("code"), max_length=20, blank=True)
     intro = models.TextField(help_text="Text to describe the page", blank=True)
     image = models.ForeignKey(
         "wagtailimages.Image",
@@ -414,24 +414,32 @@ class StationPage(RoutablePageMixin, BasePage):
     country = models.CharField(_("Country"), max_length=20, choices=Country, blank=True)
     services = ParentalManyToManyField("locations.Service", blank=True)
     directions = StreamField(
-        BaseStreamBlock(),
+        BaseStreamBlock(search_index=False),
         verbose_name="Directions (Como llegar?)",
         blank=True,
         collapsed=True,
     )
 
-    body = StreamField(BaseStreamBlock(), verbose_name="Page body", blank=True, collapsed=True)
+    body = StreamField(BaseStreamBlock(search_index=False), verbose_name="Page body", blank=True, collapsed=True)
 
     faq = StreamField(
-        [("faq", FAQBlock())],
+        [("faq", FAQBlock(search_index=False))],
         verbose_name="FAQ Section",
         blank=True,
         max_num=1,
         collapsed=True,
     )
 
+    routes = StreamField(
+        [("Routes", NavTabLinksBlock(search_index=False))],
+        verbose_name="Outbound Inbound routes",
+        blank=True,
+        max_num=1,
+        collapsed=True,
+    )
+
     links = StreamField(
-        [("Links", LinkBlock())],
+        [("Links", LinkBlock(search_index=False))],
         verbose_name="Links Section",
         blank=True,
         max_num=1,
@@ -439,35 +447,43 @@ class StationPage(RoutablePageMixin, BasePage):
     )
 
     companies = StreamField(
-        [("Links", LinkBlock())],
+        [("Links", LinkBlock(search_index=False))],
         verbose_name="Companies Section",
         blank=True,
         max_num=1,
         collapsed=True,
     )
+
     ratings = StreamField(
-        [("Ratings", RatingsBlock())],
+        [("Ratings", RatingsBlock(search_index=False))],
         verbose_name="Ratings",
         blank=True,
         max_num=1,
         collapsed=True,
     )
 
-    search_fields = BasePage.search_fields + [
-        index.SearchField("address"),
-        index.SearchField("body"),
-    ]
-
     content_panels = BasePage.content_panels + [
-        FieldPanel("intro"),
+        FieldRowPanel(
+            [
+                FieldPanel("code"),
+                FieldPanel("province"),
+                FieldPanel("country"),
+            ],
+            classname="collapsed",
+        ),
+        FieldPanel("intro", classname="collapsed"),
         MultiFieldPanel(
             [
                 FieldPanel("phone"),
                 FieldPanel("address"),
                 FieldPanel("lat_long"),
-                FieldPanel("province"),
                 PageChooserPanel("province_page"),
-                FieldPanel("country"),
+            ],
+            heading="Address & location",
+            classname="collapsed",
+        ),
+        MultiFieldPanel(
+            [
                 FieldPanel("services", widget=forms.CheckboxSelectMultiple),
                 InlinePanel(
                     "opening_hours",
@@ -476,12 +492,13 @@ class StationPage(RoutablePageMixin, BasePage):
                     max_num=7,
                 ),
             ],
-            heading="Basic Info",
+            heading="Services & opening hours",
             classname="collapsed",
         ),
         FieldPanel("directions", classname="collapsed"),
         FieldPanel("body", classname="collapsed"),
         FieldPanel("faq", classname="collapsed"),
+        FieldPanel("routes", classname="collapsed"),
         FieldPanel("links", classname="collapsed"),
         FieldPanel("companies", classname="collapsed"),
         FieldPanel("ratings", classname="collapsed"),
@@ -566,8 +583,6 @@ class StationPage(RoutablePageMixin, BasePage):
             "geo": self._get_geo_schema(),
             "openingHoursSpecification": "Mo-Su",
             "image": self._get_image_schema(),
-            # Can't seem to pass ratings in google rich test results
-            # "aggregateRating": self._get_ratings_schema(),
             "amenityFeature": self._get_services_schema(),
         }
 
@@ -600,22 +615,6 @@ class StationPage(RoutablePageMixin, BasePage):
             "@type": "GeoCoordinates",
             "latitude": lat.strip(),
             "longitude": long.strip(),
-        }
-
-    def _get_ratings_schema(self):
-        if self.ratings:
-            obj = self.ratings[0].value
-            rating_value = str(obj.get_score())
-            rating_count = str(obj.get_total_ratings())
-        else:
-            rating_value = rating_count = 0
-
-        return {
-            "@type": "AggregateRating",
-            "ratingValue": rating_value,
-            "ratingCount": rating_count,
-            "bestRating": "5",
-            "worstRating": "1",
         }
 
     def _get_services_schema(self):
