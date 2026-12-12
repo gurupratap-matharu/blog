@@ -2,19 +2,6 @@
 
 {% load static i18n wagtailcore_tags wagtailimages_tags navigation_tags base_extras %}
 
-{% block extra_css %}
-  <style>
-    [data-bs-theme="light"] .chart-dark,
-    :root:not([data-bs-theme="dark"]) .chart-dark {
-      display: none !important;
-    }
-
-    [data-bs-theme="dark"] .chart-light {
-      display: none !important;
-    }
-  </style>
-{% endblock extra_css %}
-
 {% block content %}
   <article class="container"
            data-bs-spy="scroll"
@@ -23,8 +10,8 @@
            data-bs-smooth-scroll="true"
            tabindex="0">
     {% breadcrumbs %}
-    <h1 class="fs-2 mb-0">{{ page.title }}</h1>
-    <section>
+    <h1 class="fs-2">{{ page.title }}</h1>
+    <section class="mb-2">
       <div class="row g-0">
         {% if route.min_price %}
           <div class="col-sm-auto">

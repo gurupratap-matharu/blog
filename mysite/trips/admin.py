@@ -56,6 +56,7 @@ class StopAdmin(admin.ModelAdmin[Stop]):
 class TripInlineAdmin(admin.TabularInline):
     model = Trip
     extra = 0
+    autocomplete_fields = ("company",)
 
 
 @admin.register(Route)
