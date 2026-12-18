@@ -103,7 +103,7 @@
               <use xlink:href="{% static 'assets/icons/icons.svg' %}#blue-check" />
             </svg>
           </div>
-          <div class="container-fluid ps-0">
+          <div class="container-fluid ps-0 mb-2">
             <div class="row text-sm">
               <div class="col-6 col-sm-2">
                 <span class="text-body-secondary">{% translate "Salidas" %}</span> {{ page.daily_departures }}
@@ -120,14 +120,12 @@
               </div>
             </div>
           </div>
+          <a href="/cuentanos-como-fue-tu-experiencia/" target="_blank" class="text-sm">
+            <svg class="bi" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <use xlink:href="{% static 'assets/icons/icons.svg' %}#chat-left-dots" />
+            </svg>
+          {% translate "Escribí Opinion" %}</a>
         </div>
-      </div>
-      <div class="col-6 col-md-2 mt-3 mt-md-0">
-        <a href="/cuentanos-como-fue-tu-experiencia/" target="_blank" class="text-sm">
-          <svg class="bi" width="16" height="16" fill="currentColor" aria-hidden="true">
-            <use xlink:href="{% static 'assets/icons/icons.svg' %}#chat-left-dots" />
-          </svg>
-        {% translate "Escribí Opinion" %}</a>
       </div>
     </section>
     {% if page.intro %}
@@ -141,7 +139,7 @@
       </section>
     {% endif %}
     {% if page.routes %}
-      <section class="py-3">
+      <section class="py-3 text-sm">
         {{ page.routes }}
       </section>
     {% endif %}
