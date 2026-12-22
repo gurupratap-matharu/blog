@@ -29,11 +29,13 @@
             Whatsapp
           </a>
         {% endwith %}
-        <a class="text-sm icon-link" href="{% pageurl page.return_page %}">
-          <svg width="16" height="16" fill="currentColor" aria-hidden="true">
-            <use xlink:href="{% static 'assets/icons/icons.svg' %}#arrow-left-right" />
-          </svg>
-        {% translate "Ver la vuelta" %}</a>
+        {% if page.return_page %}
+          <a class="text-sm icon-link" href="{% pageurl page.return_page %}">
+            <svg width="16" height="16" fill="currentColor" aria-hidden="true">
+              <use xlink:href="{% static 'assets/icons/icons.svg' %}#arrow-left-right" />
+            </svg>
+          {% translate "Ver la vuelta" %}</a>
+        {% endif %}
       </div>
     </section>
     {# Actual tables #}
