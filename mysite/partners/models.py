@@ -4,6 +4,7 @@ import logging
 from django import forms
 from django.conf import settings
 from django.db import models
+from django.shortcuts import get_object_or_404
 from django.utils.html import mark_safe
 from django.utils.translation import gettext_lazy as _
 
@@ -12,6 +13,7 @@ from wagtail.admin.panels import (
     FieldRowPanel,
     InlinePanel,
     MultiFieldPanel,
+    PageChooserPanel,
 )
 from wagtail.fields import StreamField
 from wagtail.models import Orderable
@@ -31,8 +33,10 @@ from base.blocks import (
     NavTabLinksBlock,
     RatingsBlock,
 )
+from base.choices import Province
 from base.forms import PageFeedbackForm, SuggestionForm
 from base.models import BasePage
+from trips.models import Corridor
 
 
 logger = logging.getLogger(__name__)
@@ -437,3 +441,165 @@ class Amenity(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class ScheduleIndexPage(BasePage):
+    page_description = "Use this page to show a list of all schedules"
+    intro = models.TextField(help_text="Text to describe the page", blank=True)
+    image = models.ForeignKey(
+        "wagtailimages.Image",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        help_text="Landscape mode only; horizontal width between 1000px and 3000px.",
+    )
+    body = StreamField(BaseStreamBlock(search_index=False), verbose_name="Page body", blank=True, collapsed=True)
+    faq = StreamField(
+        [("faq", FAQBlock(search_index=False))],
+        verbose_name="FAQ Section",
+        blank=True,
+        max_num=1,
+        collapsed=True,
+    )
+    content_panels = BasePage.content_panels + [
+        FieldPanel("intro", classname="collapsed"),
+        FieldPanel("image", classname="collapsed"),
+        FieldPanel("body", classname="collapsed"),
+        FieldPanel("faq", classname="collapsed"),
+    ]
+
+    class Meta:
+        verbose_name = "Schedule Index Page"
+        verbose_name_plural = "Schedule Index Pages"
+
+    def children(self):
+        return self.get_children().specific().live()
+
+    def ld_entity(self):
+        page_schema = json.dumps(
+            {
+                "@context": "https://schema.org",
+                "@graph": [
+                    self._get_breadcrumb_schema(),
+                    self._get_image_schema(),
+                    self._get_faq_schema(),
+                    self._get_article_schema(),
+                    self._get_organisation_schema(),
+                ],
+            },
+            ensure_ascii=False,
+        )
+        return mark_safe(page_schema)
+
+    def _get_breadcrumb_schema(self):
+        breadcrumb_schema = {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": 1,
+                    "name": "Inicio",
+                    "item": f"{settings.BASE_URI}",
+                },
+                {
+                    "@type": "ListItem",
+                    "position": 2,
+                    "name": "Horarios",
+                    "item": self.full_url,
+                },
+            ],
+        }
+
+        return breadcrumb_schema
+
+
+class SchedulePage(BasePage):
+    page_description = "Use this to show a timetable of departures"
+
+    code = models.CharField(_("corridor code"), max_length=20, blank=True)
+    intro = models.TextField(help_text="Text to describe the page", blank=True)
+    logo = models.ForeignKey(
+        "wagtailimages.Image",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    return_page = models.ForeignKey(
+        "wagtailcore.Page",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    province = models.CharField(_("Province"), max_length=20, choices=Province, blank=True)
+    contact = StreamField(
+        [("Contact", ContactBlock(search_index=False))],
+        verbose_name="Contact Information",
+        blank=True,
+        max_num=1,
+        collapsed=True,
+    )
+    body = StreamField(BaseStreamBlock(search_index=False), verbose_name="Page body", blank=True, collapsed=True)
+    terminals = StreamField(
+        [("Terminals", LinkBlock(search_index=False))],
+        verbose_name="Terminals Section",
+        blank=True,
+        max_num=1,
+        collapsed=True,
+    )
+    companies = StreamField(
+        [("Companies", LinkBlock(search_index=False))],
+        verbose_name="Companies Section",
+        blank=True,
+        max_num=1,
+        collapsed=True,
+    )
+    routes = StreamField(
+        [("Routes", NavTabLinksBlock(search_index=False))],
+        verbose_name="Outbound Inbound routes",
+        blank=True,
+        max_num=1,
+        collapsed=True,
+    )
+    faq = StreamField(
+        [("faq", FAQBlock(search_index=False))],
+        blank=True,
+        max_num=1,
+        collapsed=True,
+    )
+
+    content_panels = BasePage.content_panels + [
+        FieldRowPanel(
+            [
+                FieldPanel("code"),
+                FieldPanel("province"),
+                PageChooserPanel("return_page"),
+            ],
+            classname="collapsed",
+        ),
+        FieldPanel("logo", classname="collapsed"),
+        FieldPanel("contact", classname="collapsed"),
+        FieldPanel("intro", classname="collapsed"),
+        FieldPanel("body", classname="collapsed"),
+        FieldPanel("companies", classname="collapsed"),
+        FieldPanel("terminals", classname="collapsed"),
+        FieldPanel("routes", classname="collapsed"),
+        FieldPanel("faq", classname="collapsed"),
+    ]
+
+    class Meta:
+        verbose_name = "Schedule Page"
+        verbose_name_plural = "Schedule Pages"
+
+    def __str__(self) -> str:
+        return self.title
+
+    def get_context(self, request, *args, **kwargs) -> dict:
+        ctx = super().get_context(request, *args, **kwargs)
+        corridor = get_object_or_404(Corridor, code=self.code)
+        schedule = Corridor.objects.get_departure_by_days(obj=corridor)
+        ctx["corridor"] = corridor
+        ctx["schedule"] = schedule
+        return ctx
