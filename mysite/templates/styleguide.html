@@ -6,9 +6,145 @@
   Styleguide
 {% endblock title %}
 
+{% block extra_css %}
+  <style>
+    .chart {
+      width: 100%;
+      max-width: 32rem;
+    }
+
+    .chart .progress {
+      --bs-progress-height: .625rem;
+    }
+  </style>
+{% endblock extra_css %}
+
 {% block content %}
   <div class="container">
     <h1 class="text-center">Styleguide</h1>
+    <h2>Charts</h2>
+    <div class="card chart border-0 shadow-sm">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between mb-4">
+          <h2 class="h6 mb-0">Traffic sources</h2>
+          <span class="small text-body-secondary">Last 30 days, 40,040 sessions</span>
+        </div>
+        <ul class="list-unstyled d-grid gap-3 mb-2">
+          <li>
+            <div class="d-flex justify-content-between gap-2 small mb-1">
+              <span class="fw-medium">Organic search</span>
+              <span class="font-monospace">18,420 <span class="text-body-secondary">(46%)</span></span>
+            </div>
+            <div class="progress" aria-hidden="true">
+              <div class="progress-bar rounded-3" style="width: 92%"></div>
+            </div>
+          </li>
+          <li>
+            <div class="d-flex justify-content-between gap-2 small mb-1"><span class="fw-medium">Direct</span><span class="bch-num">9,610 <span class="text-body-secondary">(24%)</span></span></div>
+            <div class="progress" aria-hidden="true">
+              <div class="progress-bar" style="width: 48%"></div>
+            </div>
+          </li>
+          <li>
+            <div class="d-flex justify-content-between gap-2 small mb-1"><span class="fw-medium">Referral</span><span class="bch-num">6,020 <span class="text-body-secondary">(15%)</span></span></div>
+            <div class="progress" aria-hidden="true">
+              <div class="progress-bar" style="width: 30%"></div>
+            </div>
+          </li>
+          <li>
+            <div class="d-flex justify-content-between gap-2 small mb-1"><span class="fw-medium">Social</span><span class="bch-num">4,010 <span class="text-body-secondary">(10%)</span></span></div>
+            <div class="progress" aria-hidden="true">
+              <div class="progress-bar" style="width: 20%"></div>
+            </div>
+          </li>
+          <li>
+            <div class="d-flex justify-content-between gap-2 small mb-1"><span class="fw-medium">Email</span><span class="bch-num">1,980 <span class="text-body-secondary">(5%)</span></span></div>
+            <div class="progress" aria-hidden="true">
+              <div class="progress-bar" style="width: 10%"></div>
+            </div>
+          </li>
+        </ul>
+        <hr />
+        <div class="d-flex justify-content-between text-xs text-body-secondary"
+             aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span></div>
+      </div>
+    </div>
+    <h3>Stacked progress budget breakdown</h3>
+    <div class="card bch-budget border-0 shadow-sm">
+      <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
+          <div>
+            <h2 class="h6 mb-1">Q4 marketing budget</h2>
+            <p class="small text-body-secondary mb-0">Allocated by channel, October to December</p>
+          </div>
+          <span class="h5 mb-0 bch-num">$84,000</span>
+        </div>
+        <div class="progress-stacked">
+          <div class="progress bch-c1"
+               role="progressbar"
+               aria-label="Paid media"
+               aria-valuenow="38"
+               aria-valuemin="0"
+               aria-valuemax="100"
+               style="width: 38%">
+            <div class="progress-bar">38%</div>
+          </div>
+          <div class="progress bch-c2"
+               role="progressbar"
+               aria-label="Content"
+               aria-valuenow="24"
+               aria-valuemin="0"
+               aria-valuemax="100"
+               style="width: 24%">
+            <div class="progress-bar">24%</div>
+          </div>
+          <div class="progress bch-c3"
+               role="progressbar"
+               aria-label="Events"
+               aria-valuenow="18"
+               aria-valuemin="0"
+               aria-valuemax="100"
+               style="width: 18%">
+            <div class="progress-bar">18%</div>
+          </div>
+          <div class="progress bch-c4"
+               role="progressbar"
+               aria-label="Tools"
+               aria-valuenow="12"
+               aria-valuemin="0"
+               aria-valuemax="100"
+               style="width: 12%">
+            <div class="progress-bar">12%</div>
+          </div>
+          <div class="progress bch-c5"
+               role="progressbar"
+               aria-label="Unallocated"
+               aria-valuenow="8"
+               aria-valuemin="0"
+               aria-valuemax="100"
+               style="width: 8%">
+            <div class="progress-bar"></div>
+          </div>
+        </div>
+        <ul class="list-unstyled row row-cols-1 row-cols-sm-2 g-2 small mt-3 mb-0">
+          <li class="col">
+            <div class="d-flex align-items-center gap-2"><span class="bch-swatch bch-c1" aria-hidden="true"></span><span class="flex-grow-1">Paid media</span><span class="bch-num fw-medium">$31,920</span></div>
+          </li>
+          <li class="col">
+            <div class="d-flex align-items-center gap-2"><span class="bch-swatch bch-c2" aria-hidden="true"></span><span class="flex-grow-1">Content</span><span class="bch-num fw-medium">$20,160</span></div>
+          </li>
+          <li class="col">
+            <div class="d-flex align-items-center gap-2"><span class="bch-swatch bch-c3" aria-hidden="true"></span><span class="flex-grow-1">Events</span><span class="bch-num fw-medium">$15,120</span></div>
+          </li>
+          <li class="col">
+            <div class="d-flex align-items-center gap-2"><span class="bch-swatch bch-c4" aria-hidden="true"></span><span class="flex-grow-1">Tools</span><span class="bch-num fw-medium">$10,080</span></div>
+          </li>
+          <li class="col">
+            <div class="d-flex align-items-center gap-2"><span class="bch-swatch bch-c5" aria-hidden="true"></span><span class="flex-grow-1">Unallocated (8%)</span><span class="bch-num fw-medium">$6,720</span></div>
+          </li>
+        </ul>
+      </div>
+    </div>
     <h2>Typography</h2>
     <h1>h1. Bootstrap heading</h1>
     <h2>h2. Bootstrap heading</h2>

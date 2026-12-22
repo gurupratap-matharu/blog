@@ -11,6 +11,7 @@ from wagtail.documents import urls as wagtaildocs_urls
 
 from base.views import IndexNow, RobotsView, favicon
 from search import views as search_views
+from trips.views import route_detail
 
 
 urlpatterns = [
@@ -47,7 +48,7 @@ if settings.DEBUG and not settings.TESTING:
             TemplateView.as_view(template_name="styleguide.html"),
         ),
         path("tables/", TemplateView.as_view(template_name="tables.html")),
-        path("routes/", TemplateView.as_view(template_name="routes.html")),
+        path("routes/<int:route_id>/", route_detail, name="route-detail"),
     ]
     # Add debug toolbar
     urlpatterns = [*urlpatterns] + debug_toolbar_urls()

@@ -1,141 +1,29 @@
 import logging
 
-from django.conf import settings
-from django.contrib import messages
-from django.shortcuts import redirect
-from django.urls import reverse_lazy
-from django.utils.translation import gettext_lazy as _
-from django.views.generic import TemplateView
+from django.http import HttpRequest, HttpResponse
+from django.shortcuts import get_object_or_404
+from django.template.response import TemplateResponse
 
-from trips.forms import TripSearchForm
-from trips.providers.prosys import Prosys
+from trips.models import Corridor, Route
 
 
 logger = logging.getLogger(__name__)
 
 
-class TripSearchView(TemplateView):
-    template_name = "trips/trip_list.html"
-    form_class = TripSearchForm
-    error_message = _("Probar de vuelta")
+def route_detail(request: HttpRequest, route_id: int) -> HttpResponse:
+    """Demo view to plot a route line with origin and destination on a map"""
 
-    def get(self, request, *args, **kwargs):
-        """
-        Validate the search query here before proceeding forward.
-        If valid then add to session else redirect to home with relevant message.
-        """
-
-        q = request.GET
-
-        try:
-            form = self.form_class(q)
-            self.origin, self.destination, self.departure = form.validate()
-
-        except Exception as e:
-            messages.info(request, f"{e.messages[0]}! {self.error_message}")
-            return redirect("/")
-
-        logger.info("search query:%s..." % q)
-        request.session["q"] = q
-
-        return super().get(request, *args, **kwargs)
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-
-        results = self.search()
-        context["origin"] = results["origin"]
-        context["destination"] = results["destination"]
-        context["trips"] = results["trips"]
-
-        return context
-
-    def search(self):
-        session = self.request.session
-        obj = Prosys(connection_id=session.get("connection_id"))
-        session["connection_id"] = obj.connection_id
-        results = obj.search(self.origin, self.destination, self.departure)
-
-        return results
-
-
-class TripDetailView(TemplateView):
-    template_name = "trips/trip_detail.html"
-    session_keys = ("q", "connection_id")
-
-    def dispatch(self, request, *args, **kwargs):
-        """
-        Verify that session is valid with all keys else redirect to home.
-        """
-
-        if not all(k in request.session for k in self.session_keys):
-            messages.info(request, settings.SESSION_EXPIRED_MESSAGE)
-            return redirect("/")
-
-        return super().dispatch(request, *args, **kwargs)
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["route"] = self.get_route(service_id=kwargs.get("service_id"))
-        return context
-
-    def get_route(self, service_id):
-        session = self.request.session
-        obj = Prosys(connection_id=session.get("connection_id"))
-        route = obj.get_route(service_id)
-        return route
-
-
-class SeatsView(TemplateView):
-    template_name = "trips/seats.html"
-    session_keys = ("q", "connection_id")
-
-    def dispatch(self, request, *args, **kwargs):
-        """
-        Verify that session is valid with all keys else redirect to home.
-        """
-
-        if not all(k in request.session for k in self.session_keys):
-            messages.info(request, settings.SESSION_EXPIRED_MESSAGE)
-            return redirect("/")
-
-        return super().dispatch(request, *args, **kwargs)
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        service_id = self.kwargs.get("service_id")
-        context["trip"] = self.get_seat_map(service_id=service_id)
-        return context
-
-    def post(self, request, *args, **kwargs):
-        """
-        Store seat numbers in session and redirect to order create.
-        """
-        session = request.session
-        passengers = session["q"]["num_of_passengers"]
-        seats = request.POST.getlist("seats")
-
-        if len(seats) != int(passengers):
-            messages.info(request, f"Elegí {passengers} asientos")
-            return redirect(request.path_info)
-
-        session["seats"] = seats
-
-        return redirect(reverse_lazy("orders:order-create"))
-
-    def get_seat_map(self, service_id):
-        """
-        Get the current seats availability for a trip from the API.
-        """
-
-        session = self.request.session
-        session["service_id"] = service_id
-
-        obj = Prosys(connection_id=session.get("connection_id"))
-
-        trip = obj.get_service_with_seat_map(service_id)
-        return trip
-
-
-class SearchView(TemplateView):
-    template_name = "trips/search.html"
+    route = get_object_or_404(Route, pk=route_id)
+    options = {
+        "o_lat": route.origin.lat,
+        "o_lon": route.origin.lon,
+        "o_name": route.origin.name,
+        "d_lat": route.destination.lat,
+        "d_lon": route.destination.lon,
+        "d_name": route.destination.name,
+        "distance": f"{int(route.distance)} km",
+        "duration": route.get_avg_duration_display(),
+        "routeline": "ncbrEhghcJhJsO~ZlUgWda@}W_FiJzEyzBrtEwv@jlAqrAhsCyM|e@wVv[n@h[tbAvxCh@|PeuCvoB}v@p{@}Qn\eiA`zCoTt`@mVh|@}Kts@qQv~Ead@pxEir@`~DmSzl@aDd]gmCvcMm^bgDg[htEtg@pqCfKfmDbc@zlEnTtfDSr}@}eAniCuWnhBmQnk@od@fh@ez@vi@kr@hRsr@dr@_eAvxA{Dj}DoEz|@is@jyBq[jdDqUdo@`Cf_Amh@dxFgqBfsHimCvzDwKtUejBpeHgb@xnCwv@liAiHjRczAbtI{NzdBkMbPcfBdaAom@xo@yl@~mAoQbPgr@j_@iOjWmBtX~QhcCc@hUy}ExvRw~Clq^_H`Xu_@|u@}m@neC_BbhDc_CxbL_uB~gMcl@|uC}`AhoBaY`eAgN|N_]lM}NpT}I`dAas@jkDyNfUuc@`c@aV~d@yaBj_CsNx^upBd`Lr@x`@b^jtAuAbo@yJ|W{}D|bHuN|_@u{F`u]ojCnaNu_BpkJwA|a@dHfa@rvBdnC`u@dkCvU~l@rCvW{Jx`Cy{@xtGoW`fAyDtf@vExndAqpAxbCnHvuCuvIvaLoCpb@b^vaDuG~b@c}EhiGcxB|_B|HfcCup@t`Le{@rt@fT|]|MrhAkAxD`GtThfDtyXvAzx@dFxe@hRno@d`@jcDxwAftRelIvhw@uH~KafNvwJzI`HhcJdpShsAbbFbtApoBhmClhH|K|F|}Chh@ds@to@rfFn|@lrGjdFneBnXhcC_p@d~Cjf@thHlmIznAv`AnkEp`I`{BtrE`c@djAbKzI~uArl@xKrMbiD|jJ`kBneHn~JhqUt^dlBhPrOlhCdd@`C~G_s@~}Gmr@hiCsfBn`Osf@liF}yEbha@q_ChqKe~Fvyh@lA~_FmdBzjTwBn_GulQpakAqEfwV_tSzs}@mD`nGvBz`@kEj|ArBpyZ{bAvsTyrA~fMq_@lwNta@v~VbXpxI[bi@idCvnPwHfTgpBrbBalBzrEyKlLsCvSwq@l}AoaQxxUuhMzgPuzCtyIaTlmCep@|lDih@~jEekAfiEqjAxrFupTjcg@{tNzq]kvHpgPgiKphj@kEj`A`VbfDdJvOlQdJf~Ae@`QdFdK~KttB|lJ[bXkKvTcpBxfA_KdW{@nZxaPvhuAjpCtxR}EbfAk{Cfg`@yGdUlAjSmFfq@ySjwAkeAraDcFvi@|tBxlf@bq@b}Lv[xiCr{AfiHjUjfBv[z}A|JrSbl@~i@|E~QGrQqh@nfFqMvr@s`AjmIeqA~}G_nCtdHulAzvEuQdaAk}AfqGibEtnHcqBrpL}uEvrMsbCd|DwuAvyC_fAtmEmbD~`KsvIhnLgpJh~Q{eBdgHitCneNyLrZehBnqC{JlXcp@x|E_i@`vBqIpMgRxsAwHdBxDhLeMxx@uIt[_GnCnC`MeC~N{dBlzGaVlc@mbFrqFoIvWm@d}@}GnV}wCzsEmnCdoDwVp|Ayo@lmBwCbhBmEba@{ByA`CyLwHdA",
+    }
+    ctx = {"route": route, "options": options}
+    return TemplateResponse(request, "routes.html", ctx)

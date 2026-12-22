@@ -3,21 +3,32 @@
 {% load static i18n %}
 
 {% block title %}
-  Routes 🗺️
+  {{ route }}
 {% endblock title %}
 
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'assets/css/leaflet.css' %}" />
   <link rel="stylesheet" href="{% static 'assets/css/leaflet.fullscreen.css' %}" />
+  <style>
+    #map {
+      height: 800px;
+    }
+  </style>
 {% endblock extra_css %}
 
 {% block body %}
-  <main id="map" class="vh-100">
+  <main>
+    <article class="container">
+      <h1 class="h5">{{ route }}</h1>
+      <div id="map"></div>
+    </article>
   </main>
 {% endblock body %}
 
 {% block extra_js %}
-  <script defer src="{% static 'assets/js/maps/leaflet.js' %}"></script>
-  <script defer src="{% static 'assets/js/maps/Leaflet.fullscreen.min.js' %}"></script>
+  {{ options|json_script:"options" }}
+  <script defer src="{% static 'assets/js/leaflet.js' %}"></script>
+  <script defer src="{% static 'assets/js/Leaflet.fullscreen.min.js' %}"></script>
+  <script defer src="{% static 'assets/js/Polyline.encoded.js' %}"></script>
   <script defer src="{% static 'assets/js/routes.js' %}"></script>
 {% endblock extra_js %}
