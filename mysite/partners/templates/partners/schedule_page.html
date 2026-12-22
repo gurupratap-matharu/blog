@@ -1,0 +1,127 @@
+{% extends "layouts/base.html" %}
+
+{% load static i18n wagtailcore_tags wagtailimages_tags navigation_tags %}
+
+{% block content %}
+  <article class="container">
+    {% breadcrumbs %}
+    <h1 class="fs-2">{{ page.title }}</h1>
+    {% if page.intro %}
+      <p class="text-body-secondary mb-1">{{ page.intro }}</p>
+    {% endif %}
+    {# Contact bar #}
+    <section class="py-1">
+      <div class="d-inline-flex gap-2">
+        {% with contact=page.contact.0.value %}
+          <a class="btn btn-sm text-primary-emphasis bg-primary-subtle border border-primary-subtle icon-link"
+             href="tel:{{ contact.phone }}">
+            <svg width="16" height="16" fill="currentColor" aria-hidden="true">
+              <use xlink:href="{% static 'assets/icons/icons.svg' %}#telephone-outbound" />
+            </svg>
+            {% translate "Llamar" %}
+          </a>
+          <a class="btn btn-sm text-success-emphasis bg-success-subtle border border-success-subtle icon-link"
+             href="https://wa.me/{{ contact.whatsapp }}"
+             target="_blank">
+            <svg width="16" height="16" fill="currentColor" aria-hidden="true">
+              <use xlink:href="{% static 'assets/icons/icons.svg' %}#whatsapp" />
+            </svg>
+            Whatsapp
+          </a>
+        {% endwith %}
+        <a class="text-sm icon-link" href="{% pageurl page.return_page %}">
+          <svg width="16" height="16" fill="currentColor" aria-hidden="true">
+            <use xlink:href="{% static 'assets/icons/icons.svg' %}#arrow-left-right" />
+          </svg>
+        {% translate "Ver la vuelta" %}</a>
+      </div>
+    </section>
+    {# Actual tables #}
+    {% for day, departures in schedule.items %}
+      <section class="py-3">
+        <h2 class="fs-5">{{ day }}</h2>
+        <table class="table table-hover">
+          <thead class="sticky-top">
+            <tr>
+              <th scope="col" class="fw-normal text-body-secondary">#</th>
+              {% for stop in corridor.stops %}
+                <th scope="col" class="fw-normal text-sm text-body-secondary">{{ stop }}</th>
+              {% endfor %}
+              <th scope="col" class="fw-normal text-sm text-body-secondary">{% translate "Nota" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for departure in departures %}
+              <tr>
+                <th scope="row" class="fw-normal text-body-secondary">{{ forloop.counter }}</th>
+                {% for departure_time in departure.times %}
+                  <td>{{ departure_time|default:"" }}</td>
+                {% endfor %}
+                <td class="text-xs">{{ departure.notes }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+    {% endfor %}
+    {% if corridor.valid_from %}
+      <span class="text-body-secondary text-sm">
+        {% translate "Valido desde: " %} {{ corridor.valid_from|date:"d M Y" }}
+      </span>
+    {% endif %}
+    {% if corridor.url %}
+      <a class="text-sm icon-link" href="{{ corridor.url }}" target="_blank">{% translate "Ver fuente" %}
+        <svg width="16" height="16" fill="currentColor" aria-hidden="true">
+          <use xlink:href="{% static 'assets/icons/icons.svg' %}#box-arrow-up-right" />
+        </svg>
+      </a>
+    {% endif %}
+    <p class="text-sm mb-2 text-body-secondary">{% translate "Última actualización: " %}{{ corridor.updated|timesince }}</p>
+    {% if page.body %}
+      <section class="py-3">
+        {{ page.body }}
+      </section>
+    {% endif %}
+    {% if page.province %}
+      <section class="py-3">
+        <div class="row align-items-center">
+          <div class="col-3 col-lg-1">
+            {% with "assets/img/flags/"|add:page.province|add:".avif" as flag %}
+              <img src="{% static flag %}" class="img-fluid shadow-sm" alt="{{ page.get_province_display }}" />
+            {% endwith %}
+          </div>
+          <div class="col-auto">
+            <p class="text-body-secondary small mb-0">{% translate "Provincia" %}</p>
+            <span>{{ page.get_province_display }}</span>
+          </div>
+        </div>
+      </section>
+    {% endif %}
+    {% if page.companies %}
+      <section class="py-3" id="companies">
+        {{ page.companies }}
+      </section>
+    {% endif %}
+    {% if page.terminals %}
+      <section class="py-3" id="terminals">
+        {{ page.terminals }}
+      </section>
+    {% endif %}
+    {% if page.routes %}
+      <section class="py-3 text-sm" id="routes">
+        {{ page.routes }}
+      </section>
+    {% endif %}
+    {% if page.faq %}
+      <section class="py-3" id="faq">
+        {{ page.faq }}
+      </section>
+    {% endif %}
+  </article>
+{% endblock content %}
+
+{% block extra_js %}
+  {# djlint:off #}
+    <script type="application/ld+json">{{ page.ld_entity }}</script>
+  {# djlint:on #}
+{% endblock extra_js %}
