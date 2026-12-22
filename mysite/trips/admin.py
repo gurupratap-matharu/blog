@@ -7,7 +7,7 @@ from django.http import HttpRequest
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
-from trips.models import Company, Route, Stop, Trip
+from trips.models import Company, Corridor, DepartureSchedule, Route, Stop, Trip
 
 
 @admin.register(Company)
@@ -200,3 +200,33 @@ class TripAdmin(admin.ModelAdmin):
         prices = [(obj.category_a, obj.price_a), (obj.category_b, obj.price_b), (obj.category_c, obj.price_c)]
         prices = [(obj.Category(x[0]).label, x[1]) for x in prices if x[0] and x[1]]
         return format_html_join("\n", "<span>{} {}</span><br>", (prices))
+
+
+@admin.register(Corridor)
+class CorridorAdmin(admin.ModelAdmin[Corridor]):
+    list_display = ("id", "name", "company", "code", "live")
+    list_filter = ("updated",)
+    list_display_links = ("id", "name")
+    list_per_page = 30
+    list_select_related = ("company",)
+    search_fields = ("id", "name", "code", "company__name")
+    autocomplete_fields = ("company",)
+
+    def live(self, obj: Corridor) -> str:
+        if obj.url:
+            return format_html("<a href='{}' target='_blank' rel='noreferrer'>View</a>", obj.url)
+        return "Unavailable"
+
+
+@admin.register(DepartureSchedule)
+class DepartureSchedule(admin.ModelAdmin[DepartureSchedule]):
+    empty_value_display = "-"
+    list_display = ("id", "corridor", "corridor__company", "days", "first_departure", "schedule", "notes")
+    list_display_links = ("id", "corridor")
+    list_per_page = 30
+    list_select_related = ("corridor", "corridor__company")
+    search_fields = ("id", "corridor__name", "corridor__company__name")
+    autocomplete_fields = ("corridor",)
+
+    def schedule(self, obj) -> str:
+        return ", ".join(x if x else "--" for x in obj.times)

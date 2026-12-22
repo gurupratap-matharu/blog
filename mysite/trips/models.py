@@ -9,7 +9,7 @@ from django.utils.translation import gettext_lazy as _
 
 from base.choices import Country, Province
 from trips.date import duration_display, next_weekday
-from trips.managers import CompanyManager, RouteManager, StopManager, TripManager
+from trips.managers import CompanyManager, CorridorManager, RouteManager, StopManager, TripManager
 
 
 class Company(models.Model):
@@ -40,7 +40,7 @@ class Company(models.Model):
         return self.name
 
     def natural_key(self) -> tuple[str]:
-        return (self.name,)
+        return (self.slug,)
 
     def logo_url(self) -> str:
         return static(f"assets/img/company-logos/logo-{self.slug}.avif")
@@ -264,3 +264,59 @@ class Trip(models.Model):
     def get_day_change_count(self) -> int:
         # number of times date changes on this trip
         return self.local_arrival().day - self.local_departure().day
+
+
+class Corridor(models.Model):
+    """A Route for an interurbano short distance segment."""
+
+    company = models.ForeignKey(
+        "trips.Company", on_delete=models.SET_NULL, null=True, blank=True, related_name="corridors"
+    )
+    name = models.CharField(_("name"), max_length=200)
+    code = models.CharField(_("code"), max_length=20, unique=True)
+    url = models.URLField(_("url"), blank=True)
+    valid_from = models.DateTimeField(_("valid_from"), blank=True, null=True)
+    description = models.TextField(_("description"), blank=True)
+    stops = models.JSONField(_("stops"), default=list)
+
+    created = models.DateTimeField(_("created"), auto_now_add=True)
+    updated = models.DateTimeField(_("updated"), auto_now=True)
+    objects = CorridorManager()
+
+    class Meta:
+        verbose_name = _("Corridor")
+        verbose_name_plural = _("Corridors")
+
+    def __str__(self) -> str:
+        return self.name
+
+    def natural_key(self) -> tuple[str]:
+        return (self.code,)
+
+
+class DepartureSchedule(models.Model):
+    """Departure times for all stops (one row in the timetable)."""
+
+    class DayChoices(models.TextChoices):
+        LV = "LV", _("Lunes a Viernes")
+        LS = "LS", _("Lunes a Sábados")
+        SDF = "SDF", _("Sábados, Domingos y Feriados")
+        SS = "SS", _("Solo Sábados")
+        SD = "SD", _("Solo Domingos")
+        DR = "DR", _("Diario")
+
+    corridor = models.ForeignKey(
+        "trips.Corridor", on_delete=models.SET_NULL, null=True, blank=True, related_name="departures"
+    )
+    days = models.CharField(_("days"), max_length=5, choices=DayChoices, default=DayChoices.LV)
+    times = models.JSONField(_("stop times"), default=list)
+    first_departure = models.TimeField(_("first departure"), blank=True, null=True)
+    notes = models.CharField(_("notes"), max_length=200, blank=True)
+
+    class Meta:
+        verbose_name = _("Departure schedule")
+        verbose_name_plural = _("Departure schedules")
+        ordering = ("first_departure",)
+
+    def __str__(self) -> str:
+        return f"{self.times}"

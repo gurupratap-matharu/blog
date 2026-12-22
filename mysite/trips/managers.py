@@ -1,4 +1,4 @@
-from collections import Counter
+from collections import Counter, defaultdict
 
 from django.db import models
 from django.db.models import QuerySet
@@ -73,3 +73,17 @@ class TripManager(models.Manager["Trip"]):
         qs = super().get_queryset()
         qs = qs.select_related("route", "company")
         return qs
+
+
+class CorridorManager(models.Manager["Corridor"]):
+    def get_by_natural_key(self, code):
+        return self.get(code=code)
+
+    def get_departure_by_days(self, obj) -> dict[str, list]:
+        qs = obj.departures.all()
+        data = defaultdict(list)
+        for dep in qs:
+            day = dep.get_days_display()
+            data[day].append(dep)
+
+        return dict(data)
