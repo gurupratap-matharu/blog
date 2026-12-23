@@ -50,9 +50,6 @@
         {{ page.faq }}
       </section>
     {% endif %}
-    <section class="py-3">
-      {% include "includes/advice.html" %}
-    </section>
     {% if page.links %}
       <section class="py-3">
         {{ page.links }}
@@ -63,14 +60,7 @@
         {{ page.companies }}
       </section>
     {% endif %}
-    <section class="py-3">
-      {% include "includes/featured-companies.html" %}
-    </section>
-    <section class="py-3">
-      {% include "includes/mission.html" %}
-    </section>
   </article>
-  {% include "includes/seo_links.html" %}
 {% endblock content %}
 
 {% block extra_js %}
